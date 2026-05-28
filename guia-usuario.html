@@ -1,0 +1,2067 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Llama.cpp UI Desktop — Guía de Usuario</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   FUTURIST/CYBERPUNK THEME — Llama.cpp UI Desktop Guide
+   ============================================================ */
+:root {
+  --bg-deep: #050510;
+  --bg-surface: #0a0a1a;
+  --bg-card: #0d0d24;
+  --bg-elevated: #12122e;
+  --border-subtle: #1a1a3e;
+  --border-glow: #2a2a5e;
+  --neon-green: #22c55e;
+  --neon-cyan: #06b6d4;
+  --neon-blue: #3b82f6;
+  --neon-purple: #a855f7;
+  --neon-pink: #ec4899;
+  --neon-amber: #f59e0b;
+  --neon-red: #ef4444;
+  --text-primary: #e8e8f0;
+  --text-secondary: #9898b8;
+  --text-muted: #5c5c82;
+  --accent-glow: rgba(34, 197, 94, 0.4);
+  --accent-glow-cyan: rgba(6, 182, 212, 0.4);
+  --accent-glow-purple: rgba(168, 85, 247, 0.4);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-bounce: 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  line-height: 1.7;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Animated Background ─── */
+.bg-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent 0%, rgba(6, 182, 212, 0.02) 50%, transparent 100%),
+    linear-gradient(90deg, rgba(34, 197, 94, 0.015) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(34, 197, 94, 0.015) 1px, transparent 1px);
+  background-size: 100% 100%, 50px 50px, 50px 50px;
+}
+
+.bg-particles {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  animation: float-up linear infinite;
+  opacity: 0;
+}
+
+@keyframes float-up {
+  0% { transform: translateY(100vh) scale(0); opacity: 0; }
+  10% { opacity: 0.8; }
+  90% { opacity: 0; }
+  100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+}
+
+.bg-scanline {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.03) 2px,
+    rgba(0, 0, 0, 0.03) 4px
+  );
+}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-surface); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--neon-green), var(--neon-cyan));
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--neon-cyan); }
+
+/* ─── Selection ─── */
+::selection { background: rgba(34, 197, 94, 0.3); color: #fff; }
+
+/* ─── Layout ─── */
+.app-wrapper {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ─── Sidebar ─── */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 280px;
+  height: 100vh;
+  background: rgba(10, 10, 26, 0.85);
+  backdrop-filter: blur(20px);
+  border-right: 1px solid var(--border-subtle);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  transition: all var(--transition-smooth);
+  overflow-y: auto;
+}
+
+.sidebar-header {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+.sidebar-logo {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(6, 182, 212, 0.1));
+  border: 1.5px solid rgba(34, 197, 94, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  box-shadow: 0 0 30px rgba(34, 197, 94, 0.15), inset 0 0 20px rgba(34, 197, 94, 0.05);
+  animation: logo-pulse 3s ease-in-out infinite;
+}
+
+@keyframes logo-pulse {
+  0%, 100% { box-shadow: 0 0 30px rgba(34, 197, 94, 0.15), inset 0 0 20px rgba(34, 197, 94, 0.05); }
+  50% { box-shadow: 0 0 50px rgba(34, 197, 94, 0.3), inset 0 0 30px rgba(34, 197, 94, 0.1); }
+}
+
+.sidebar-logo span {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.sidebar-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-transform: uppercase;
+}
+
+.sidebar-version {
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  margin-top: 4px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all var(--transition-smooth);
+  text-align: left;
+  font-family: 'Inter', sans-serif;
+  letter-spacing: 0.3px;
+}
+
+.nav-item:hover {
+  background: rgba(34, 197, 94, 0.05);
+  color: var(--text-primary);
+  border-color: rgba(34, 197, 94, 0.1);
+}
+
+.nav-item.active {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(6, 182, 212, 0.05));
+  color: var(--neon-green);
+  border-color: rgba(34, 197, 94, 0.25);
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.08), inset 0 0 20px rgba(34, 197, 94, 0.02);
+}
+
+.nav-icon {
+  font-size: 18px;
+  width: 24px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.nav-badge {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(34, 197, 94, 0.12);
+  color: var(--neon-green);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--neon-green);
+  box-shadow: 0 0 12px var(--accent-glow);
+  animation: status-blink 2s ease-in-out infinite;
+}
+
+@keyframes status-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ─── Main Content ─── */
+.main-content {
+  margin-left: 280px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  position: relative;
+  z-index: 10;
+}
+
+.content-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: 20px 40px;
+  background: rgba(10, 10, 26, 0.75);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.content-header h1 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  background: linear-gradient(90deg, var(--text-primary), var(--neon-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-glass {
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition-smooth);
+  font-family: 'Inter', sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-glass:hover {
+  background: rgba(34,197,94,0.06);
+  border-color: rgba(34,197,94,0.2);
+  color: var(--text-primary);
+}
+
+/* ─── Content Pages ─── */
+.page {
+  display: none;
+  padding: 40px;
+  max-width: 1000px;
+  animation: fadeSlideIn 0.4s ease-out;
+}
+
+.page.active { display: block; }
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Hero Section ─── */
+.hero-section {
+  text-align: center;
+  padding: 30px 0 40px;
+  position: relative;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--neon-cyan);
+  background: rgba(6, 182, 212, 0.08);
+  border: 1px solid rgba(6, 182, 212, 0.2);
+  margin-bottom: 20px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.hero-badge .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--neon-cyan);
+  box-shadow: 0 0 10px rgba(6, 182, 212, 0.6);
+  animation: status-blink 1.5s ease-in-out infinite;
+}
+
+.hero-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(28px, 5vw, 48px);
+  font-weight: 900;
+  letter-spacing: -1px;
+  line-height: 1.15;
+  margin-bottom: 12px;
+}
+
+.hero-title .gradient-text {
+  background: linear-gradient(135deg, var(--neon-green) 0%, var(--neon-cyan) 50%, var(--neon-purple) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: gradient-shift 6s ease infinite;
+  background-size: 200% 200%;
+}
+
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.hero-subtitle {
+  font-size: 16px;
+  color: var(--text-secondary);
+  max-width: 600px;
+  margin: 0 auto 30px;
+  line-height: 1.6;
+}
+
+/* ─── Cards ─── */
+.glass-card {
+  background: rgba(13, 13, 36, 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  margin-bottom: 24px;
+  transition: all var(--transition-smooth);
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34,197,94,0.3), rgba(6,182,212,0.2), transparent);
+  opacity: 0;
+  transition: opacity var(--transition-smooth);
+}
+
+.glass-card:hover::before { opacity: 1; }
+
+.glass-card.highlight {
+  border-color: rgba(34, 197, 94, 0.2);
+  box-shadow: 0 0 30px rgba(34, 197, 94, 0.06);
+}
+
+.glass-card.warning {
+  border-color: rgba(245, 158, 11, 0.2);
+  box-shadow: 0 0 30px rgba(245, 158, 11, 0.06);
+}
+
+.glass-card.danger {
+  border-color: rgba(239, 68, 68, 0.2);
+  box-shadow: 0 0 30px rgba(239, 68, 68, 0.06);
+}
+
+/* ─── Typography ─── */
+h2 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 16px;
+  background: linear-gradient(90deg, var(--text-primary), var(--neon-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 24px 0 12px;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 16px 0 8px;
+  color: var(--neon-cyan);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.5px;
+}
+
+p { margin-bottom: 12px; color: var(--text-secondary); line-height: 1.75; }
+
+strong { color: var(--text-primary); font-weight: 600; }
+
+a {
+  color: var(--neon-cyan);
+  text-decoration: none;
+  transition: all var(--transition-fast);
+  position: relative;
+}
+
+a:hover { color: var(--neon-green); text-shadow: 0 0 10px rgba(34,197,94,0.3); }
+
+/* ─── Inline code ─── */
+code {
+  background: rgba(6, 182, 212, 0.08);
+  color: var(--neon-cyan);
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  border: 1px solid rgba(6, 182, 212, 0.15);
+}
+
+/* ─── Code Blocks ─── */
+pre {
+  background: rgba(5, 5, 16, 0.8);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 20px 24px;
+  overflow-x: auto;
+  margin: 16px 0;
+  position: relative;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+pre::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20px;
+  right: 20px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34,197,94,0.15), transparent);
+}
+
+pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #a8c8f0;
+  font-size: 13px;
+}
+
+/* ─── Blockquotes ─── */
+blockquote {
+  background: rgba(34, 197, 94, 0.04);
+  border-left: 3px solid var(--neon-green);
+  padding: 14px 20px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  margin: 16px 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+blockquote strong { color: var(--neon-green); }
+
+/* ─── Tables ─── */
+.table-wrapper {
+  overflow-x: auto;
+  margin: 16px 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+thead {
+  background: rgba(34, 197, 94, 0.05);
+}
+
+th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--neon-cyan);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+td {
+  padding: 10px 16px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid rgba(26, 26, 62, 0.4);
+  vertical-align: top;
+}
+
+tr:last-child td { border-bottom: none; }
+
+tr:hover td {
+  background: rgba(34, 197, 94, 0.02);
+  color: var(--text-primary);
+}
+
+/* ─── Lists ─── */
+ul, ol {
+  padding-left: 24px;
+  margin: 12px 0;
+  color: var(--text-secondary);
+}
+
+li { margin-bottom: 6px; line-height: 1.7; }
+
+li::marker { color: var(--neon-cyan); }
+
+/* ─── Feature Grid ─── */
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.feature-item {
+  padding: 20px;
+  border-radius: var(--radius-md);
+  background: rgba(13, 13, 36, 0.5);
+  border: 1px solid var(--border-subtle);
+  transition: all var(--transition-smooth);
+  cursor: default;
+}
+
+.feature-item:hover {
+  border-color: rgba(34, 197, 94, 0.2);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(34, 197, 94, 0.08);
+}
+
+.feature-icon {
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.feature-item strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.feature-item p {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* ─── Step List ─── */
+.step-list {
+  counter-reset: step;
+  list-style: none;
+  padding-left: 0;
+}
+
+.step-list li {
+  counter-increment: step;
+  padding: 12px 16px 12px 48px;
+  position: relative;
+  margin-bottom: 8px;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-smooth);
+}
+
+.step-list li:hover {
+  background: rgba(34, 197, 94, 0.03);
+}
+
+.step-list li::before {
+  content: counter(step);
+  position: absolute;
+  left: 8px;
+  top: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(6, 182, 212, 0.1));
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--neon-green);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ─── Badges ─── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.badge-green { background: rgba(34,197,94,0.1); color: var(--neon-green); border: 1px solid rgba(34,197,94,0.2); }
+.badge-cyan { background: rgba(6,182,212,0.1); color: var(--neon-cyan); border: 1px solid rgba(6,182,212,0.2); }
+.badge-purple { background: rgba(168,85,247,0.1); color: var(--neon-purple); border: 1px solid rgba(168,85,247,0.2); }
+.badge-amber { background: rgba(245,158,11,0.1); color: var(--neon-amber); border: 1px solid rgba(245,158,11,0.2); }
+.badge-red { background: rgba(239,68,68,0.1); color: var(--neon-red); border: 1px solid rgba(239,68,68,0.2); }
+
+/* ─── Stats Bar ─── */
+.stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  background: rgba(13, 13, 36, 0.5);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.stat-value {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--neon-cyan);
+  font-weight: 600;
+}
+
+/* ─── Config Example Box ─── */
+.config-box {
+  background: rgba(5, 5, 16, 0.7);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 20px 24px;
+  margin: 16px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 2;
+  color: var(--text-secondary);
+  position: relative;
+}
+
+.config-box::before {
+  content: 'CONFIG';
+  position: absolute;
+  top: -9px;
+  left: 20px;
+  padding: 2px 10px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  color: var(--neon-cyan);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  font-family: 'Orbitron', sans-serif;
+}
+
+.config-box .label { color: var(--text-muted); }
+.config-box .value { color: var(--neon-cyan); }
+.config-box .comment { color: rgba(168, 85, 247, 0.6); font-style: italic; }
+
+/* ─── ASCII Diagram ─── */
+pre.ascii-art {
+  background: rgba(5, 5, 16, 0.7);
+  border: 1px solid var(--border-subtle);
+  font-size: 10px;
+  line-height: 1.4;
+  padding: 16px;
+  text-align: left;
+  overflow-x: auto;
+  color: var(--text-muted);
+}
+
+/* ─── Collapsible ─── */
+details {
+  margin: 12px 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+summary {
+  padding: 14px 20px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  transition: all var(--transition-smooth);
+  background: rgba(13, 13, 36, 0.4);
+}
+
+summary:hover { background: rgba(34, 197, 94, 0.04); }
+
+summary::before {
+  content: '▸';
+  font-size: 10px;
+  color: var(--neon-cyan);
+  transition: transform var(--transition-smooth);
+}
+
+details[open] summary::before {
+  transform: rotate(90deg);
+}
+
+details .details-content {
+  padding: 20px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ─── Horizontal Rule ─── */
+hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-subtle), transparent);
+  margin: 32px 0;
+}
+
+.glow-hr {
+  background: linear-gradient(90deg, transparent, rgba(34,197,94,0.3), rgba(6,182,212,0.2), transparent);
+  height: 1.5px;
+}
+
+/* ─── Tooltip-like info ─── */
+.info-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  background: rgba(6, 182, 212, 0.05);
+  border: 1px solid rgba(6, 182, 212, 0.15);
+  margin: 16px 0;
+}
+
+.info-callout .icon { font-size: 20px; flex-shrink: 0; }
+.info-callout p { margin: 0; font-size: 13px; }
+
+/* ─── Tab Navigation ─── */
+.tab-bar {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: rgba(13, 13, 36, 0.5);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 28px;
+  overflow-x: auto;
+  width: fit-content;
+}
+
+.tab-btn {
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  transition: all var(--transition-smooth);
+  white-space: nowrap;
+  font-family: 'Inter', sans-serif;
+  letter-spacing: 0.2px;
+}
+
+.tab-btn:hover {
+  color: var(--text-primary);
+  background: rgba(34, 197, 94, 0.03);
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.12), rgba(6, 182, 212, 0.06));
+  color: var(--neon-green);
+  border-color: rgba(34, 197, 94, 0.2);
+}
+
+/* ─── Animated section dividers ─── */
+.section-divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 40px 0 24px;
+}
+
+.section-divider .line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-subtle));
+}
+
+.section-divider .label {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+/* ─── Footer ─── */
+.guide-footer {
+  text-align: center;
+  padding: 40px 20px;
+  border-top: 1px solid var(--border-subtle);
+  margin-top: 40px;
+}
+
+.guide-footer p {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.footer-glow {
+  width: 120px;
+  height: 2px;
+  margin: 16px auto;
+  background: linear-gradient(90deg, transparent, var(--neon-green), var(--neon-cyan), transparent);
+  border-radius: 1px;
+}
+
+/* ─── Mobile Toggle ─── */
+.mobile-menu-btn {
+  display: none;
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 200;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: rgba(13, 13, 36, 0.9);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 20px;
+  backdrop-filter: blur(10px);
+}
+
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 99;
+  backdrop-filter: blur(2px);
+}
+
+/* ─── Responsive ─── */
+@media (max-width: 1024px) {
+  .sidebar { transform: translateX(-100%); width: 280px; }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-overlay.show { display: block; }
+  .main-content { margin-left: 0; }
+  .mobile-menu-btn { display: flex; align-items: center; justify-content: center; }
+  .content-header { padding: 16px 20px; padding-left: 64px; }
+  .page { padding: 24px 20px; }
+  .feature-grid { grid-template-columns: 1fr; }
+}
+
+/* ─── Print ─── */
+@media print {
+  .sidebar, .bg-grid, .bg-particles, .bg-scanline, .mobile-menu-btn { display: none; }
+  .main-content { margin-left: 0; }
+  .page { display: block !important; animation: none; }
+  body { background: white; color: black; }
+  .glass-card { background: white; border: 1px solid #ddd; }
+}
+
+/* ─── Param section tabs ─── */
+.param-section { display: none; animation: fadeSlideIn 0.35s ease-out; }
+.param-section.active { display: block; }
+
+/* ─── Smooth opacity transitions for tab switching ─── */
+.page-transitioning { opacity: 0; transform: translateY(8px); }
+</style>
+</head>
+<body>
+
+<!-- Background effects -->
+<div class="bg-grid"></div>
+<div class="bg-particles" id="particles"></div>
+<div class="bg-scanline"></div>
+
+<!-- Mobile -->
+<button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+<div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo"><span>L</span></div>
+    <div class="sidebar-title">Llama.cpp UI</div>
+    <div class="sidebar-version">v0.1.0</div>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" onclick="switchPage('guia')" data-page="guia">
+      <span class="nav-icon">📘</span> Guía Principal
+    </button>
+    <button class="nav-item" onclick="switchPage('faq')" data-page="faq">
+      <span class="nav-icon">❓</span> Preguntas Frecuentes
+    </button>
+    <button class="nav-item" onclick="switchPage('troubleshoot')" data-page="troubleshoot">
+      <span class="nav-icon">🔧</span> Solución de Problemas
+    </button>
+    <button class="nav-item" onclick="switchPage('params')" data-page="params">
+      <span class="nav-icon">🎛️</span> Parámetros del Servidor
+    </button>
+    <button class="nav-item" onclick="switchPage('examples')" data-page="examples">
+      <span class="nav-icon">⚡</span> Ejemplos de Uso
+    </button>
+    <button class="nav-item" onclick="switchPage('reference')" data-page="reference">
+      <span class="nav-icon">📋</span> Referencia Rápida
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <span class="status-dot"></span>
+    <span>SISTEMA LISTO</span>
+  </div>
+</aside>
+
+<!-- Main Content -->
+<div class="main-content">
+  <header class="content-header">
+    <h1 id="page-title">Guía Principal</h1>
+    <div class="header-actions">
+      <button class="btn-glass" onclick="window.print()">🖨️ Imprimir</button>
+      <button class="btn-glass" onclick="scrollToTop()">⬆ Arriba</button>
+    </div>
+  </header>
+
+  <!-- ======================================================================== -->
+  <!-- PAGE: Guía Principal -->
+  <!-- ======================================================================== -->
+  <div class="page active" id="page-guia">
+
+    <!-- Hero -->
+    <section class="hero-section">
+      <div class="hero-badge"><span class="dot"></span> Documentación Oficial</div>
+      <h1 class="hero-title">
+        <span class="gradient-text">Llama.cpp UI Desktop</span>
+      </h1>
+      <p class="hero-subtitle">
+        Interfaz gráfica multiplataforma para gestión avanzada de modelos GGUF y orquestación de llama.cpp. 
+        Inspirada en LM Studio, 100% código abierto.
+      </p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <span class="badge badge-green">Electron</span>
+        <span class="badge badge-cyan">React 18</span>
+        <span class="badge badge-purple">TypeScript</span>
+        <span class="badge badge-cyan">Tailwind CSS</span>
+        <span class="badge badge-green">Zustand</span>
+        <span class="badge badge-purple">GGUF</span>
+      </div>
+    </section>
+
+    <!-- What is it -->
+    <div class="glass-card highlight">
+      <h2>📘 ¿Qué es Llama.cpp UI Desktop?</h2>
+      <div class="feature-grid">
+        <div class="feature-item">
+          <div class="feature-icon">🔍</div>
+          <strong>Explorar modelos GGUF</strong>
+          <p>Busca y descarga modelos cuantizados desde Hugging Face directamente desde la app.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">⚙️</div>
+          <strong>Instalación automática</strong>
+          <p>Instala llama.cpp con un solo clic. Detección automática del binario en tu sistema.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🚀</div>
+          <strong>Servidor HTTP local</strong>
+          <p>Inicia un servidor compatible con la API de OpenAI en localhost.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🎛️</div>
+          <strong>Control total</strong>
+          <p>Configura GPU, CPU, muestreo y todos los parámetros del servidor.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🎨</div>
+          <strong>3 temas visuales</strong>
+          <p>Oscuro, Claro y Tokyo Night. Cambia al instante sin reiniciar.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🌐</div>
+          <strong>Multi-idioma</strong>
+          <p>Interfaz en Español e Inglés. Traducción completa.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- What is GGUF -->
+    <div class="glass-card">
+      <h3>🧬 ¿Qué es un modelo GGUF?</h3>
+      <p>
+        <strong>GGUF</strong> (GPT-Generated Unified Format) es el formato estándar de modelos cuantizados para <strong>llama.cpp</strong>. 
+        La cuantización reduce el tamaño y los requisitos de memoria del modelo a cambio de una pequeña pérdida de precisión.
+      </p>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Nivel</th><th>Calidad</th><th>Tamaño (aprox.)</th><th>RAM recomendada</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="badge badge-cyan">Q8</span></td><td>Excelente</td><td>~1 GB por cada 1B parámetros</td><td>Alta</td></tr>
+            <tr><td><span class="badge badge-green">Q6</span></td><td>Muy buena</td><td>~0.8 GB por cada 1B</td><td>Media-Alta</td></tr>
+            <tr><td><span class="badge badge-green">Q5</span></td><td>Buena</td><td>~0.7 GB por cada 1B</td><td>Media</td></tr>
+            <tr><td><span class="badge badge-purple">Q4</span></td><td>Aceptable</td><td>~0.55 GB por cada 1B</td><td>Baja</td></tr>
+            <tr><td><span class="badge badge-amber">Q3</span></td><td>Regular</td><td>~0.45 GB por cada 1B</td><td>Muy baja</td></tr>
+            <tr><td><span class="badge badge-red">Q2</span></td><td>Baja</td><td>~0.35 GB por cada 1B</td><td>Mínima</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <blockquote>
+        💡 <strong>Consejo:</strong> Q4_K_M es el punto dulce más popular: buena calidad con requisitos modestos de memoria. 
+        Los tamaños indicados son aproximados y varían según la arquitectura del modelo y el vocabulario.
+      </blockquote>
+    </div>
+
+    <!-- System Requirements -->
+    <div class="glass-card">
+      <h2>💻 Requisitos del Sistema</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div>
+          <h4 style="color:var(--neon-amber);margin-bottom:8px">Mínimos</h4>
+          <ul>
+            <li><strong>SO:</strong> Windows 10/11 (64-bit) o Linux (64-bit)</li>
+            <li><strong>RAM:</strong> 8 GB</li>
+            <li><strong>Disco:</strong> 2 GB app + 1-15 GB por modelo</li>
+            <li><strong>CPU:</strong> AVX2 (Intel Haswell 2013+ / AMD Excavator 2015+)</li>
+          </ul>
+        </div>
+        <div>
+          <h4 style="color:var(--neon-cyan);margin-bottom:8px">Recomendados</h4>
+          <ul>
+            <li><strong>RAM:</strong> 16 GB o más</li>
+            <li><strong>GPU:</strong> NVIDIA CUDA o AMD/Vulkan</li>
+            <li><strong>Disco:</strong> 50+ GB para varios modelos</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Installation -->
+    <div class="glass-card">
+      <h2>📥 Instalación de la Aplicación</h2>
+
+      <h3>🪟 Windows</h3>
+      <ol class="step-list">
+        <li>Ejecuta el instalador <code>Llama.cpp UI Desktop Setup 0.1.0.exe</code></li>
+        <li>Sigue los pasos del asistente de instalación</li>
+        <li>Se creará un acceso directo en el escritorio</li>
+        <li>Abre la aplicación desde el acceso directo</li>
+      </ol>
+      <blockquote>Alternativa: ejecuta <code>run-windows.bat</code> desde la carpeta del proyecto para compilar e iniciar automáticamente.</blockquote>
+
+      <h3>🐧 Linux</h3>
+
+      <h4>Opción A: AppImage (recomendado)</h4>
+      <pre><code>chmod +x "Llama.cpp UI Desktop-0.1.0.AppImage"
+./"Llama.cpp UI Desktop-0.1.0.AppImage"</code></pre>
+
+      <h4>Opción B: Desde el código fuente</h4>
+      <pre><code>git clone https://github.com/DOCK-PI3/LLAMACPP_UIDesktop.git
+cd LLAMACPP_UIDesktop
+npm install
+npm run build
+npm start</code></pre>
+
+      <h3>🔨 Compilar desde el código fuente</h3>
+      <pre><code># Requisitos previos: Node.js 18+, npm
+git clone https://github.com/DOCK-PI3/LLAMACPP_UIDesktop.git
+cd LLAMACPP_UIDesktop
+npm install          # Instalar dependencias
+npm run build        # Compilar TypeScript + Vite
+npm start            # Iniciar la aplicación
+
+# Desarrollo con hot reload
+npm run dev</code></pre>
+    </div>
+
+    <!-- First Run -->
+    <div class="glass-card">
+      <h2>🚀 Primer Inicio</h2>
+      <p>Al abrir la aplicación por primera vez, verás la pantalla de <strong>Modelos</strong>.</p>
+
+      <pre class="ascii-art">
+┌──────────────────────────────────────────────────────────────┐
+│ 🦙 Llama.cpp UI                                  GGUF  v0.1.0 │
+├──────────┬───────────────────────────────────────────────────┤
+│          │                                                   │
+│ Modelos  │  ⚠ llama.cpp no está instalado                    │
+│ Servidor │  ┌─────────────────────────────────────────────┐  │
+│ Config.  │  │ Instrucciones de instalación...              │  │
+│          │  │ [Instalar automáticamente] [Descarga manual] │  │
+│          │  └─────────────────────────────────────────────┘  │
+│          │                                                   │
+│          │  📦 Modelos GGUF                                  │
+│          │  🔍 Buscar modelos...                             │
+│          │  ┌──────┐ ┌──────┐ ┌──────┐                     │
+│          │  │Modelo│ │Modelo│ │Modelo│                      │
+│          │  └──────┘ └──────┘ └──────┘                     │
+└──────────┴───────────────────────────────────────────────────┘</pre>
+
+      <p><strong>Pasos recomendados la primera vez:</strong></p>
+      <ol class="step-list">
+        <li><strong>Instala llama.cpp</strong> haciendo clic en "Instalar automáticamente"</li>
+        <li><strong>Busca un modelo</strong> (ej: "llama", "mistral", "phi")</li>
+        <li><strong>Descarga el modelo</strong> que se ajuste a tu hardware</li>
+        <li><strong>Ve a la pestaña Servidor</strong> y configura el servidor</li>
+        <li><strong>¡Inicia el servidor</strong> y comienza a usar tus modelos!</li>
+      </ol>
+    </div>
+
+    <!-- Navigation -->
+    <div class="glass-card">
+      <h2>🧭 Navegación por la Interfaz</h2>
+
+      <h3>Barra lateral</h3>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Botón</th><th>Función</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge badge-green">📦 Modelos</span></td><td>Explorar, buscar y descargar modelos GGUF de Hugging Face</td></tr>
+            <tr><td><span class="badge badge-cyan">🖥️ Servidor</span></td><td>Configurar, iniciar y monitorizar el servidor llama.cpp</td></tr>
+            <tr><td><span class="badge badge-purple">⚙️ Configuración</span></td><td>Personalizar tema, idioma y rutas de descarga</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Puedes <strong>colapsar la barra lateral</strong> haciendo clic en el botón <code>&lt;</code> / <code>&gt;</code> para ganar más espacio de trabajo.</p>
+    </div>
+
+    <!-- Models Section -->
+    <div class="glass-card highlight">
+      <h2>📦 Sección: Modelos</h2>
+
+      <h3>Instalación de llama.cpp</h3>
+      <p>Antes de ejecutar cualquier modelo, necesitas el binario <code>llama-server</code>. La aplicación lo detecta automáticamente al iniciar.</p>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Estado</th><th>Icono</th><th>Significado</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Verificando...</strong></td><td>🔄 Animación de carga</td><td>Buscando llama.cpp en tu sistema</td></tr>
+            <tr><td><strong>Instalado ✓</strong></td><td>✅ Verde</td><td>El binario está listo para usar</td></tr>
+            <tr><td><strong>No instalado ⚠</strong></td><td>🛡️ Ámbar</td><td>Necesitas instalar llama.cpp</td></tr>
+            <tr><td><strong>Instalando...</strong></td><td>⏳ Barra de progreso</td><td>Descargando e instalando</td></tr>
+            <tr><td><strong>¡Completado!</strong></td><td>🎉 Verde + confeti</td><td>Instalación exitosa</td></tr>
+            <tr><td><strong>Error ❌</strong></td><td>⚠️ Rojo</td><td>Falló la instalación</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <blockquote>
+        <strong>Instalación automática (recomendado):</strong> Haz clic en "Instalar automáticamente". 
+        En Windows descarga <code>win-vulkan-x64.zip</code>. En Linux clona y compila con <code>make</code>.
+      </blockquote>
+
+      <h3>Explorar y descargar modelos</h3>
+      <p>La app se conecta a la API de Hugging Face. Puedes buscar por <strong>nombre del modelo</strong>, <strong>repositorio</strong> o <strong>términos combinados</strong>.</p>
+
+      <pre class="ascii-art">
+┌─────────────────────────────────────────────────────────────┐
+│ 🔍  mistral                                                  │
+├─────────────────────────────────────────────────────────────┤
+│ 12 modelos para "mistral"                                    │
+│                                                              │
+│ ┌──────────────────┐ ┌──────────────────┐ ┌───────────────┐ │
+│ │ Mistral-7B       │ │ Mistral Nemo     │ │ Mixtral       │ │
+│ │ TheBloke         │ │ bartowski        │ │ TheBloke      │ │
+│ │ 💾 4.1 GB Q4_K_M │ │ 💾 5.2 GB Q5_K_M │ │ 💾 24 GB      │ │
+│ │ [Descargar]      │ │ [Descargar]      │ │ [Descargar]   │ │
+│ └──────────────────┘ └──────────────────┘ └───────────────┘ │
+└─────────────────────────────────────────────────────────────┘</pre>
+    </div>
+
+    <!-- Server Section -->
+    <div class="glass-card highlight">
+      <h2>🖥️ Sección: Servidor</h2>
+      <p>Configura, inicia y monitoriza el servidor HTTP local de llama.cpp. El servidor expone una <strong>API compatible con OpenAI</strong> en <code>http://localhost:8080/v1/</code>.</p>
+
+      <h3>Parámetros de Rendimiento</h3>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Parámetro</th><th>Descripción</th><th>Rango</th><th>Por defecto</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Contexto (ctx-size)</strong></td><td>Tamaño máximo de tokens de contexto</td><td>512 – 32768</td><td>2048</td></tr>
+            <tr><td><strong>Threads</strong></td><td>Hilos de CPU para inferencia</td><td>1 – 64</td><td>4</td></tr>
+            <tr><td><strong>Capas GPU</strong></td><td>Capas en GPU. 0 = solo CPU. 999 = máximo</td><td>0 – 200</td><td>0</td></tr>
+            <tr><td><strong>Batch Size</strong></td><td>Tamaño de lote de procesamiento</td><td>1 – 4096</td><td>512</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>¿Cuántas capas GPU debo usar?</h4>
+      <ul>
+        <li><strong>Sin GPU:</strong> Dejar en <code>0</code></li>
+        <li><strong>GPU ≤ 4 GB VRAM:</strong> Prueba con <code>10-20</code> capas para modelos de 7B</li>
+        <li><strong>GPU 6-8 GB VRAM:</strong> <code>20-35</code> capas para modelos de 7B</li>
+        <li><strong>GPU 12+ GB VRAM:</strong> <code>35-50</code> o <code>999</code> para modelos de 7B-13B</li>
+      </ul>
+
+      <h3>Recetas de Muestreo</h3>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Estilo</th><th>Temperature</th><th>Top-K</th><th>Top-P</th><th>Min-P</th><th>Rep. Penalty</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge badge-cyan">Preciso / código</span></td><td>0.1 – 0.3</td><td>1</td><td>0.1</td><td>0.05</td><td>1.0</td></tr>
+            <tr><td><span class="badge badge-green">Equilibrado</span></td><td>0.7</td><td>40</td><td>0.95</td><td>0.05</td><td>1.1</td></tr>
+            <tr><td><span class="badge badge-purple">Creativo</span></td><td>1.0 – 1.3</td><td>60</td><td>0.95</td><td>0.02</td><td>1.05</td></tr>
+            <tr><td><span class="badge badge-cyan">Chat</span></td><td>0.6 – 0.8</td><td>40</td><td>0.9</td><td>0.05</td><td>1.1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Settings Section -->
+    <div class="glass-card">
+      <h2>⚙️ Sección: Configuración</h2>
+
+      <h3>🎨 Temas</h3>
+      <div class="feature-grid">
+        <div class="feature-item">
+          <div class="feature-icon">🌙</div>
+          <strong>Oscuro</strong>
+          <p>Fondo negro/zinc con acentos verdes. Ideal para uso nocturno.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">🌟</div>
+          <strong>Tokyo Night</strong>
+          <p>Fondo azul oscuro con acentos cian. Estilo moderno.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">☀️</div>
+          <strong>Claro</strong>
+          <p>Fondo blanco/gris claro. Para entornos muy iluminados.</p>
+        </div>
+      </div>
+
+      <h3>🌐 Idioma</h3>
+      <div class="stats-bar">
+        <span class="stat-item"><span class="stat-value">🇪🇸</span> Español</span>
+        <span class="stat-item"><span class="stat-value">🇺🇸</span> English</span>
+      </div>
+      <p>Cambiar el idioma actualiza toda la interfaz sin necesidad de reiniciar.</p>
+    </div>
+
+    <!-- Section Divider -->
+    <div class="section-divider"><div class="line"></div><span class="label">Más secciones</span><div class="line"></div></div>
+
+    <p style="text-align:center;color:var(--text-muted)">
+      Navega usando las pestañas del sidebar para ver: <strong>Preguntas Frecuentes</strong>, 
+      <strong>Solución de Problemas</strong>, <strong>Parámetros del Servidor</strong>, 
+      <strong>Ejemplos de Uso</strong> y <strong>Referencia Rápida</strong>.
+    </p>
+
+  </div>
+
+  <!-- ======================================================================== -->
+  <!-- PAGE: FAQ -->
+  <!-- ======================================================================== -->
+  <div class="page" id="page-faq">
+    <div class="hero-section" style="padding-top:0">
+      <div class="hero-badge"><span class="dot"></span> FAQ</div>
+      <h1 class="hero-title" style="font-size:32px">
+        <span class="gradient-text">Preguntas Frecuentes</span>
+      </h1>
+    </div>
+
+    <div class="glass-card">
+      <h3>¿Puedo usar modelos que no sean GGUF?</h3>
+      <p>No. La aplicación solo funciona con el formato <strong>GGUF</strong> (cuantizado) de llama.cpp. Si tienes un modelo en otro formato (safetensors, PyTorch), debes convertirlo primero a GGUF.</p>
+    </div>
+
+    <div class="glass-card">
+      <h3>¿Qué modelos son compatibles?</h3>
+      <p>Cualquier modelo en formato GGUF. Los más populares son:</p>
+      <div class="stats-bar">
+        <span class="stat-item"><span class="stat-value">🦙</span> Llama 2, 3, 3.1</span>
+        <span class="stat-item"><span class="stat-value">🌬️</span> Mistral / Mixtral</span>
+        <span class="stat-item"><span class="stat-value">🔮</span> Phi 2, 3-mini</span>
+        <span class="stat-item"><span class="stat-value">💎</span> Gemma 2B, 7B</span>
+        <span class="stat-item"><span class="stat-value">🐉</span> Qwen 2.5</span>
+        <span class="stat-item"><span class="stat-value">🐋</span> DeepSeek</span>
+      </div>
+    </div>
+
+    <div class="glass-card warning">
+      <h3>¿Puedo exponer el servidor a internet?</h3>
+      <p>Técnicamente sí (cambiando host a <code>0.0.0.0</code>), pero <strong>no se recomienda</strong> por seguridad. El servidor no tiene autenticación. Úsalo solo en red local o con un proxy inverso que añada autenticación.</p>
+    </div>
+
+    <div class="glass-card">
+      <h3>¿Qué endpoints expone el servidor?</h3>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Endpoint</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td><code>POST /v1/chat/completions</code></td><td>Chat conversacional (OpenAI compatible)</td></tr>
+            <tr><td><code>POST /v1/completions</code></td><td>Completado de texto</td></tr>
+            <tr><td><code>POST /v1/embeddings</code></td><td>Embeddings (si está habilitado)</td></tr>
+            <tr><td><code>GET /health</code></td><td>Verificar disponibilidad</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <h3>¿Cómo conecto aplicaciones al servidor?</h3>
+      <p>Cualquier app que soporte OpenAI API puede usar tu servidor local:</p>
+      <pre><code># Python (openai)
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="not-needed")
+response = client.chat.completions.create(
+    model="local-model",
+    messages=[{"role": "user", "content": "Hola!"}]
+)
+print(response.choices[0].message.content)</code></pre>
+      <p><strong>Continue.dev / Cody / Aider:</strong> Configura el provider como "OpenAI compatible" y apunta a <code>http://127.0.0.1:8080/v1</code>.</p>
+    </div>
+
+    <div class="glass-card highlight">
+      <h3>¿Guarda mis datos en algún sitio?</h3>
+      <p>No. Todo se ejecuta <strong>100% en local</strong> en tu máquina. Los modelos se descargan en la carpeta que configures y las inferencias se procesan en tu CPU/GPU.</p>
+    </div>
+
+    <div class="glass-card">
+      <h3>¿Cómo actualizo llama.cpp?</h3>
+      <p>Vuelve a ejecutar "Instalar automáticamente" desde la sección Modelos. La app descargará la última versión disponible en GitHub.</p>
+    </div>
+  </div>
+
+  <!-- ======================================================================== -->
+  <!-- PAGE: Solución de Problemas -->
+  <!-- ======================================================================== -->
+  <div class="page" id="page-troubleshoot">
+    <div class="hero-section" style="padding-top:0">
+      <div class="hero-badge" style="color:var(--neon-amber);background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.2)"><span class="dot" style="background:var(--neon-amber);box-shadow:0 0 10px rgba(245,158,11,0.6)"></span> Troubleshooting</div>
+      <h1 class="hero-title" style="font-size:32px">
+        <span class="gradient-text" style="background:linear-gradient(135deg,var(--neon-amber),var(--neon-red),var(--neon-purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Solución de Problemas</span>
+      </h1>
+    </div>
+
+    <details open>
+      <summary>🔧 Problemas de instalación de llama.cpp</summary>
+      <div class="details-content">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Causa</th><th>Solución</th></tr></thead>
+            <tbody>
+              <tr><td>Nunca se ha instalado</td><td>Ve a <strong>Modelos</strong> → "Instalar automáticamente"</td></tr>
+              <tr><td>El binario se borró o movió</td><td>Reinstala o descarga manualmente desde <a href="https://github.com/ggerganov/llama.cpp/releases" target="_blank">GitHub releases</a></td></tr>
+              <tr><td>No está en el PATH</td><td>Coloca <code>llama-server.exe</code> en la raíz del proyecto o en <code>llama.cpp/</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>Error en Windows</h4>
+        <ul>
+          <li><strong>Sin conexión a internet</strong> — La app necesita descargar desde GitHub.</li>
+          <li><strong>PowerShell bloqueado</strong> — Ejecuta como administrador:
+            <pre><code>Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser</code></pre>
+          </li>
+          <li><strong>Antivirus bloqueando</strong> — Agrega una excepción a la carpeta del proyecto.</li>
+        </ul>
+
+        <h4>Error en Linux</h4>
+        <pre><code># Debian/Ubuntu
+sudo apt install git build-essential cmake
+
+# Fedora
+sudo dnf groupinstall "Development Tools" && sudo dnf install cmake
+
+# Arch
+sudo pacman -S base-devel cmake</code></pre>
+      </div>
+    </details>
+
+    <details>
+      <summary>📥 Problemas de descarga de modelos</summary>
+      <div class="details-content">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Causa</th><th>Solución</th></tr></thead>
+            <tbody>
+              <tr><td>Sin conexión a internet</td><td>Verifica tu conexión</td></tr>
+              <tr><td>API de Hugging Face caída</td><td>Espera unos minutos. Verifica en <a href="https://huggingface.co" target="_blank">huggingface.co</a></td></tr>
+              <tr><td>Firewall bloqueando</td><td>Agrega excepción para <code>huggingface.co</code> y <code>cdn-lfs.huggingface.co</code></td></tr>
+              <tr><td>Rate limiting</td><td>Espera 5-10 minutos</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <blockquote>
+          💡 Si una descarga falla, haz clic en <strong>"Reintentar"</strong>. Como alternativa, 
+          descarga manualmente el archivo <code>.gguf</code> desde Hugging Face.
+        </blockquote>
+      </div>
+    </details>
+
+    <details>
+      <summary>🖥️ El servidor no inicia</summary>
+      <div class="details-content">
+        <h4>Error: "out of memory"</h4>
+        <p><strong>No hay suficiente RAM/VRAM.</strong> Prueba en orden:</p>
+        <ol>
+          <li>Reduce <strong>Contexto (ctx-size)</strong>: de 8192 a 2048 o 1024</li>
+          <li>Baja <strong>Capas GPU</strong> a 0 (solo CPU)</li>
+          <li>Reduce <strong>Batch Size</strong> a 256 o 128</li>
+          <li>Descarga un modelo con <strong>cuantización más baja</strong> (Q3 en vez de Q4)</li>
+          <li>Cierra otras aplicaciones para liberar RAM</li>
+        </ol>
+
+        <h4>Error: "cuda error" o "vulkan error"</h4>
+        <ul>
+          <li><strong>NVIDIA:</strong> Actualiza drivers desde <a href="https://www.nvidia.com/drivers" target="_blank">nvidia.com/drivers</a></li>
+          <li><strong>AMD/Intel:</strong> Actualiza drivers de gráficos</li>
+          <li><strong>Solución temporal:</strong> Configura <code>--device cpu</code> en argumentos extra</li>
+        </ul>
+      </div>
+    </details>
+
+    <details>
+      <summary>🐌 Problemas de rendimiento</summary>
+      <div class="details-content">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Ajuste</th><th>Recomendación</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Threads</strong></td><td>Usa todos los núcleos de CPU (8 para Ryzen 7, 16 para Ryzen 9)</td></tr>
+              <tr><td><strong>Capas GPU</strong></td><td>Aumenta hasta que la VRAM esté casi llena</td></tr>
+              <tr><td><strong>Batch Size</strong></td><td>Sube a 1024 o 2048</td></tr>
+              <tr><td><strong>Flash Attention</strong></td><td>Actívalo si tu GPU lo soporta (NVIDIA 30xx+)</td></tr>
+              <tr><td><strong>Cont Batching</strong></td><td>Actívalo para mejor throughput</td></tr>
+              <tr><td><strong>Cache K/V</strong></td><td>Usa <code>--cache-type-k q8_0 --cache-type-v q8_0</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>🪟🐧 Problemas específicos de plataforma</summary>
+      <div class="details-content">
+        <h4>Windows</h4>
+        <div class="table-wrapper"><table>
+          <thead><tr><th>Problema</th><th>Solución</th></tr></thead>
+          <tbody>
+            <tr><td><code>VCRUNTIME140.dll</code> no encontrado</td><td>Instala <a href="https://aka.ms/vs/17/release/vc_redist.x64.exe" target="_blank">Visual C++ Redistributable</a></td></tr>
+            <tr><td>La app no abre</td><td>Ejecuta como administrador una vez</td></tr>
+            <tr><td>Windows Defender bloquea</td><td>Agrega la carpeta del proyecto como excepción</td></tr>
+          </tbody>
+        </table></div>
+
+        <h4>Linux</h4>
+        <div class="table-wrapper"><table>
+          <thead><tr><th>Problema</th><th>Solución</th></tr></thead>
+          <tbody>
+            <tr><td><code>libcublas.so</code> no encontrado</td><td><code>sudo apt install nvidia-cuda-toolkit</code></td></tr>
+            <tr><td>No detecta GPU</td><td>Instala drivers NVIDIA propietarios</td></tr>
+            <tr><td>Permiso denegado en AppImage</td><td><code>chmod +x "Llama.cpp UI Desktop-0.1.0.AppImage"</code></td></tr>
+            <tr><td><code>libfuse.so.2</code> no encontrado</td><td><code>sudo apt install libfuse2</code></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </details>
+  </div>
+
+  <!-- ======================================================================== -->
+  <!-- PAGE: Parámetros del Servidor -->
+  <!-- ======================================================================== -->
+  <div class="page" id="page-params">
+    <div class="hero-section" style="padding-top:0">
+      <div class="hero-badge"><span class="dot"></span> Referencia Técnica</div>
+      <h1 class="hero-title" style="font-size:32px">
+        <span class="gradient-text">Parámetros del Servidor</span>
+      </h1>
+      <p class="hero-subtitle">Referencia completa de todos los parámetros disponibles para configurar <code>llama-server</code>.</p>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchParamTab('basic', event)">📐 Básicos</button>
+      <button class="tab-btn" onclick="switchParamTab('perf', event)">⚡ Rendimiento</button>
+      <button class="tab-btn" onclick="switchParamTab('memory', event)">🧠 Memoria</button>
+      <button class="tab-btn" onclick="switchParamTab('sampling', event)">🎲 Muestreo</button>
+      <button class="tab-btn" onclick="switchParamTab('network', event)">🌐 Red</button>
+      <button class="tab-btn" onclick="switchParamTab('advanced', event)">🔬 Avanzado</button>
+      <button class="tab-btn" onclick="switchParamTab('examples', event)">🚀 Ejemplos</button>
+    </div>
+
+    <!-- Basic -->
+    <div class="param-section active" id="params-basic">
+      <div class="glass-card">
+        <h3>📐 Parámetros Básicos (UI principal)</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Parámetro</th><th>Flag CLI</th><th>Tipo</th><th>Rango</th><th>Por defecto</th><th>Descripción</th></tr></thead>
+            <tbody>
+              <tr><td>Archivo .gguf</td><td><code>-m</code></td><td>Ruta</td><td>—</td><td>—</td><td>Ruta al modelo GGUF. <strong>Requerido</strong></td></tr>
+              <tr><td>Host</td><td><code>--host</code></td><td>Texto</td><td>—</td><td><code>127.0.0.1</code></td><td>Dirección IP de escucha</td></tr>
+              <tr><td>Puerto</td><td><code>--port</code></td><td>Número</td><td>1 – 65535</td><td><code>8080</code></td><td>Puerto HTTP del servidor</td></tr>
+              <tr><td>Contexto</td><td><code>--ctx-size</code></td><td>Número</td><td>512 – 32768</td><td><code>2048</code></td><td>Tokens máximos de contexto</td></tr>
+              <tr><td>Threads</td><td><code>--threads</code></td><td>Número</td><td>1 – 64</td><td><code>4</code></td><td>Hilos de CPU para inferencia</td></tr>
+              <tr><td>Capas GPU</td><td><code>--n-gpu-layers</code></td><td>Número</td><td>0 – 200</td><td><code>0</code></td><td>Capas en GPU. 0 = solo CPU</td></tr>
+              <tr><td>Batch Size</td><td><code>--batch-size</code></td><td>Número</td><td>1 – 4096</td><td><code>512</code></td><td>Tokens por lote</td></tr>
+              <tr><td>Temperature</td><td><code>--temp</code></td><td>Decimal</td><td>0 – 2</td><td><code>0.7</code></td><td>Aleatoriedad de salida</td></tr>
+              <tr><td>Top-K</td><td><code>--top-k</code></td><td>Número</td><td>0 – 200</td><td><code>40</code></td><td>Tokens más probables</td></tr>
+              <tr><td>Top-P</td><td><code>--top-p</code></td><td>Decimal</td><td>0 – 1</td><td><code>0.95</code></td><td>Núcleo de probabilidad</td></tr>
+              <tr><td>Min-P</td><td><code>--min-p</code></td><td>Decimal</td><td>0 – 1</td><td><code>0.05</code></td><td>Probabilidad mínima relativa</td></tr>
+              <tr><td>Rep. Penalty</td><td><code>--repeat-penalty</code></td><td>Decimal</td><td>0.5 – 2</td><td><code>1.1</code></td><td>Penalización por repetición</td></tr>
+              <tr><td>Flash Attention</td><td><code>--flash-attn</code></td><td>Toggle</td><td>—</td><td>Off</td><td>GPUs NVIDIA 30xx+, AMD RDNA3+</td></tr>
+              <tr><td>mlock</td><td><code>--mlock</code></td><td>Toggle</td><td>—</td><td>Off</td><td>Bloquea modelo en RAM</td></tr>
+              <tr><td>No MMAP</td><td><code>--no-mmap</code></td><td>Toggle</td><td>—</td><td>Off</td><td>Deshabilita memory-mapped loading</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Performance -->
+    <div class="param-section" id="params-perf">
+      <div class="glass-card">
+        <h3>⚡ Parámetros de Rendimiento</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Flag</th><th>Descripción</th><th>¿Valor?</th><th>Ejemplo</th></tr></thead>
+            <tbody>
+              <tr><td><code>--cont-batching</code></td><td>Procesamiento por lotes continuo</td><td>No</td><td>—</td></tr>
+              <tr><td><code>--no-warmup</code></td><td>Omite calentamiento inicial</td><td>No</td><td>—</td></tr>
+              <tr><td><code>--mul-mat-q</code></td><td>Precisión mult. matricial: 2, 4, 6, 8</td><td>Sí</td><td><code>4</code></td></tr>
+              <tr><td><code>--device</code></td><td>Dispositivo: cuda, metal, vulkan, cpu</td><td>Sí</td><td><code>cuda</code></td></tr>
+              <tr><td><code>--tensor-split</code></td><td>División de tensores entre GPUs</td><td>Sí</td><td><code>0.5,0.5</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Memory -->
+    <div class="param-section" id="params-memory">
+      <div class="glass-card">
+        <h3>🧠 Parámetros de Memoria</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Flag</th><th>Descripción</th><th>¿Valor?</th><th>Ejemplo</th></tr></thead>
+            <tbody>
+              <tr><td><code>--cache-type-k</code></td><td>Tipo caché KV para claves: f16, q8_0, q4_0</td><td>Sí</td><td><code>q8_0</code></td></tr>
+              <tr><td><code>--cache-type-v</code></td><td>Tipo caché KV para valores</td><td>Sí</td><td><code>q8_0</code></td></tr>
+              <tr><td><code>--no-kv-offload</code></td><td>Caché KV en RAM del sistema</td><td>No</td><td>—</td></tr>
+              <tr><td><code>--memory-f32</code></td><td>FP32 para pesos (más preciso)</td><td>No</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sampling -->
+    <div class="param-section" id="params-sampling">
+      <div class="glass-card">
+        <h3>🎲 Muestreo Avanzado</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Flag</th><th>Descripción</th><th>¿Valor?</th><th>Ejemplo</th></tr></thead>
+            <tbody>
+              <tr><td><code>--repeat-last-n</code></td><td>Últimos N tokens para penalización</td><td>Sí</td><td><code>64</code></td></tr>
+              <tr><td><code>--samplers</code></td><td>Secuencia: top_k, top_p, min_p, temp</td><td>Sí</td><td><code>top_k,top_p,min_p,temp</code></td></tr>
+              <tr><td><code>--xtc-probability</code></td><td>Probabilidad XTC</td><td>Sí</td><td><code>0.5</code></td></tr>
+              <tr><td><code>--xtc-threshold</code></td><td>Umbral XTC</td><td>Sí</td><td><code>0.1</code></td></tr>
+              <tr><td><code>--dynatemp-range</code></td><td>Rango DynaTemp</td><td>Sí</td><td><code>0.5</code></td></tr>
+              <tr><td><code>--dynatemp-exponent</code></td><td>Exponente DynaTemp</td><td>Sí</td><td><code>1.0</code></td></tr>
+              <tr><td><code>--dry-multiplier</code></td><td>Multiplicador DRY</td><td>Sí</td><td><code>0.8</code></td></tr>
+              <tr><td><code>--dry-base</code></td><td>Base DRY</td><td>Sí</td><td><code>1.75</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Network -->
+    <div class="param-section" id="params-network">
+      <div class="glass-card">
+        <h3>🌐 Red y Servidor</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Flag</th><th>Descripción</th><th>¿Valor?</th><th>Ejemplo</th></tr></thead>
+            <tbody>
+              <tr><td><code>--metrics</code></td><td>Endpoint /metrics</td><td>No</td><td>—</td></tr>
+              <tr><td><code>--slots</code></td><td>Endpoint /slots</td><td>No</td><td>—</td></tr>
+              <tr><td><code>--log-format</code></td><td>Formato: text, json</td><td>Sí</td><td><code>json</code></td></tr>
+              <tr><td><code>--chat-template</code></td><td>Plantilla de chat personalizada</td><td>Sí</td><td>—</td></tr>
+              <tr><td><code>--slot-save-path</code></td><td>Ruta para guardar slots</td><td>Sí</td><td><code>/ruta/</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Advanced -->
+    <div class="param-section" id="params-advanced">
+      <div class="glass-card">
+        <h3>🔬 Avanzado</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Flag</th><th>Descripción</th><th>¿Valor?</th><th>Ejemplo</th></tr></thead>
+            <tbody>
+              <tr><td><code>--rope-scaling</code></td><td>Tipo RoPE: linear, yarn</td><td>Sí</td><td><code>yarn</code></td></tr>
+              <tr><td><code>--rope-freq-base</code></td><td>Frecuencia base RoPE</td><td>Sí</td><td><code>1000000</code></td></tr>
+              <tr><td><code>--rope-freq-scale</code></td><td>Escala frecuencia RoPE</td><td>Sí</td><td><code>1.0</code></td></tr>
+              <tr><td><code>--yarn-orig-ctx</code></td><td>Contexto original YaRN</td><td>Sí</td><td><code>4096</code></td></tr>
+              <tr><td><code>--embeddings</code></td><td>Endpoint /v1/embeddings</td><td>No</td><td>—</td></tr>
+              <tr><td><code>--reranking</code></td><td>Modo reranking</td><td>No</td><td>—</td></tr>
+              <tr><td><code>--no-context-shift</code></td><td>Deshabilita desplazamiento contexto</td><td>No</td><td>—</td></tr>
+              <tr><td><code>--log-disable</code></td><td>Deshabilita logging</td><td>No</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Example configs -->
+    <div class="param-section" id="params-examples">
+      <div class="glass-card highlight">
+        <h3>🖥️ Config: CPU económica (8 GB RAM)</h3>
+        <div class="config-box">
+<div class="comment"># CPU económica / 8 GB RAM</div>
+<span class="label">Modelo:</span>      <span class="value">phi-2.Q4_K_M.gguf (1.6 GB)</span>
+<span class="label">Host:</span>        <span class="value">127.0.0.1</span>
+<span class="label">Puerto:</span>      <span class="value">8080</span>
+<span class="label">Contexto:</span>    <span class="value">1024</span>
+<span class="label">Threads:</span>     <span class="value">4</span>
+<span class="label">Capas GPU:</span>  <span class="value">0</span>
+<span class="label">Batch Size:</span>  <span class="value">256</span>
+<span class="label">Temperature:</span> <span class="value">0.7</span>
+<span class="label">Extra:</span>       <span class="value">--no-mmap</span></div>
+      </div>
+
+      <div class="glass-card highlight">
+        <h3>🎮 Config: Gaming PC con GPU NVIDIA 8 GB VRAM</h3>
+        <div class="config-box">
+<div class="comment"># Gaming PC / NVIDIA 8 GB VRAM</div>
+<span class="label">Modelo:</span>      <span class="value">Mistral-7B-Instruct-v0.2-Q4_K_M.gguf (4.1 GB)</span>
+<span class="label">Host:</span>        <span class="value">127.0.0.1</span>
+<span class="label">Puerto:</span>      <span class="value">8080</span>
+<span class="label">Contexto:</span>    <span class="value">8192</span>
+<span class="label">Threads:</span>     <span class="value">8</span>
+<span class="label">Capas GPU:</span>  <span class="value">35</span>
+<span class="label">Batch Size:</span>  <span class="value">1024</span>
+<span class="label">Temperature:</span> <span class="value">0.7</span>
+<span class="label">Flash Attn:</span>  <span class="value">ON</span>
+<span class="label">Extra:</span>       <span class="value">--cont-batching --cache-type-k q8_0 --cache-type-v q8_0</span></div>
+      </div>
+
+      <div class="glass-card highlight">
+        <h3>🚀 Config: Workstation con 2x GPU (24 GB VRAM c/u)</h3>
+        <div class="config-box">
+<div class="comment"># Workstation / 2x GPU 24 GB VRAM cada una</div>
+<span class="label">Modelo:</span>      <span class="value">Mixtral-8x7B-Instruct-v0.1-Q4_K_M.gguf (24 GB)</span>
+<span class="label">Host:</span>        <span class="value">0.0.0.0</span>
+<span class="label">Puerto:</span>      <span class="value">8080</span>
+<span class="label">Contexto:</span>    <span class="value">32768</span>
+<span class="label">Threads:</span>     <span class="value">32</span>
+<span class="label">Capas GPU:</span>  <span class="value">999</span>
+<span class="label">Batch Size:</span>  <span class="value">2048</span>
+<span class="label">Temperature:</span> <span class="value">0.6</span>
+<span class="label">Flash Attn:</span>  <span class="value">ON</span>
+<span class="label">Extra:</span>       <span class="value">--tensor-split 0.5,0.5 --cont-batching
+                --cache-type-k q8_0 --cache-type-v q8_0
+                --metrics --slots</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================== -->
+  <!-- PAGE: Ejemplos de Uso -->
+  <!-- ======================================================================== -->
+  <div class="page" id="page-examples">
+    <div class="hero-section" style="padding-top:0">
+      <div class="hero-badge"><span class="dot"></span> Hands-on</div>
+      <h1 class="hero-title" style="font-size:32px">
+        <span class="gradient-text">Ejemplos de Uso</span>
+      </h1>
+    </div>
+
+    <div class="glass-card highlight">
+      <h3>📦 Ejemplo 1: Descargar y ejecutar un modelo pequeño</h3>
+      <p><strong>Objetivo:</strong> Ejecutar un modelo ligero para chat simple solo con CPU.</p>
+      <ol class="step-list">
+        <li>Abre la app → pestaña <strong>Modelos</strong></li>
+        <li>Si <code>llama.cpp</code> no está instalado, haz clic en "Instalar automáticamente"</li>
+        <li>En la búsqueda escribe: <code>phi-3-mini</code></li>
+        <li>Busca la versión <strong>Q4_K_M</strong> (~2 GB)</li>
+        <li>Haz clic en <strong>"Descargar"</strong> y espera a que termine</li>
+        <li>Ve a la pestaña <strong>Servidor</strong></li>
+        <li>Selecciona el modelo descargado en "Archivo .gguf"</li>
+        <li>Configura: Contexto <code>2048</code>, Threads <code>8</code>, Capas GPU <code>0</code>, Temperature <code>0.7</code></li>
+        <li>Haz clic en <strong>"Iniciar servidor"</strong></li>
+        <li>¡Listo! El servidor está en <code>http://127.0.0.1:8080</code></li>
+      </ol>
+      <pre><code># Probar el servidor con curl
+curl http://127.0.0.1:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "local-model",
+    "messages": [{"role": "user", "content": "Hola, ¿cómo estás?"}]
+  }'</code></pre>
+    </div>
+
+    <div class="glass-card highlight">
+      <h3>⚡ Ejemplo 2: Servidor con configuración avanzada</h3>
+      <p><strong>Objetivo:</strong> Máximo rendimiento con GPU NVIDIA, Flash Attention y muestreo preciso para código.</p>
+      <div class="config-box">
+<span class="label">Modelo:</span>      <span class="value">mistral-7b.Q4_K_M.gguf</span>
+<span class="label">Host:</span>        <span class="value">127.0.0.1</span>
+<span class="label">Puerto:</span>      <span class="value">8080</span>
+<span class="label">Contexto:</span>    <span class="value">8192</span>
+<span class="label">Threads:</span>     <span class="value">16</span>
+<span class="label">Capas GPU:</span>  <span class="value">35</span>
+<span class="label">Batch Size:</span>  <span class="value">1024</span>
+<span class="label">Temperature:</span> <span class="value">0.3</span>
+<span class="label">Top-K:</span>       <span class="value">1</span>
+<span class="label">Top-P:</span>       <span class="value">0.1</span>
+<span class="label">Flash Attn:</span>  <span class="value">ON ✓</span>
+<span class="label">mlock:</span>       <span class="value">ON ✓</span>
+<span class="label">Extra:</span>       <span class="value">--cache-type-k q8_0 --cache-type-v q8_0</span></div>
+      <blockquote>💡 Verifica en logs: <code>"flash_attn=1"</code> para confirmar que Flash Attention está activo.</blockquote>
+    </div>
+
+    <div class="glass-card highlight">
+      <h3>🖥️🖥️ Ejemplo 3: Ejecutar con varias GPUs</h3>
+      <p><strong>Objetivo:</strong> Distribuir un modelo grande entre 2 GPUs.</p>
+      <ol>
+        <li>Configura <strong>Capas GPU:</strong> <code>999</code> (máximo offloading)</li>
+        <li>En <strong>argumentos extra</strong> añade:</li>
+      </ol>
+      <pre><code># División 50/50 entre dos GPUs
+--tensor-split 0.5,0.5
+
+# División asimétrica (GPU 0 más potente)
+--tensor-split 0.65,0.35</code></pre>
+    </div>
+  </div>
+
+  <!-- ======================================================================== -->
+  <!-- PAGE: Reference -->
+  <!-- ======================================================================== -->
+  <div class="page" id="page-reference">
+    <div class="hero-section" style="padding-top:0">
+      <div class="hero-badge"><span class="dot"></span> Quick Reference</div>
+      <h1 class="hero-title" style="font-size:32px">
+        <span class="gradient-text">Referencia Rápida</span>
+      </h1>
+    </div>
+
+    <div class="glass-card">
+      <h3>📜 Comandos npm</h3>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Comando</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td><code>npm run dev</code></td><td>Iniciar en modo desarrollo con hot reload</td></tr>
+            <tr><td><code>npm run build</code></td><td>Compilar TypeScript (main) + Vite (renderer)</td></tr>
+            <tr><td><code>npm run start</code></td><td>Ejecutar la app compilada con Electron</td></tr>
+            <tr><td><code>npm run dist</code></td><td>Build completo + empaquetar instalador para Windows (.exe)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <h3>🏷️ Flags comunes de llama-server</h3>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Flag</th><th>Descripción</th><th>Ejemplo</th></tr></thead>
+          <tbody>
+            <tr><td><code>-m</code></td><td>Ruta al modelo GGUF</td><td><code>-m ./models/mistral.gguf</code></td></tr>
+            <tr><td><code>--port</code></td><td>Puerto HTTP</td><td><code>--port 8080</code></td></tr>
+            <tr><td><code>--host</code></td><td>Dirección de escucha</td><td><code>--host 0.0.0.0</code></td></tr>
+            <tr><td><code>--n-gpu-layers</code></td><td>Capas en GPU</td><td><code>--n-gpu-layers 35</code></td></tr>
+            <tr><td><code>--threads</code></td><td>Hilos de CPU</td><td><code>--threads 8</code></td></tr>
+            <tr><td><code>--ctx-size</code></td><td>Tamaño de contexto</td><td><code>--ctx-size 4096</code></td></tr>
+            <tr><td><code>--temp</code></td><td>Temperature</td><td><code>--temp 0.7</code></td></tr>
+            <tr><td><code>--flash-attn</code></td><td>Flash Attention</td><td><code>--flash-attn</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <h3>📁 Estructura de archivos del proyecto</h3>
+      <pre><code>LLAMACPP_UIDesktop/
+├── src/
+│   ├── main/main.ts          # Proceso principal Electron
+│   ├── main/preload.ts       # API segura para renderer
+│   ├── renderer/             # Frontend React
+│   │   ├── App.tsx           # Layout principal y navegación
+│   │   ├── components/
+│   │   │   ├── LlamaCppInstallHelper.tsx  # Instalador
+│   │   │   ├── LlamaServerControl.tsx     # Panel servidor
+│   │   │   ├── ModelDownloadManager.tsx   # Descargas
+│   │   │   └── SettingsPage.tsx           # Configuración
+│   │   ├── state/
+│   │   │   ├── downloadStore.ts  # Estado descargas
+│   │   │   └── settingsStore.ts  # Configuración
+│   │   └── i18n.tsx              # Traducciones ES/EN
+│   ├── services/
+│   │   └── llamaServerManager.ts # Orquestador
+│   └── shared/
+│       └── llamaCppInstaller.ts   # Detección binarios
+├── assets/
+│   ├── install-llamacpp-win.ps1
+│   └── install-llamacpp-linux.sh
+├── package.json
+└── README.md</code></pre>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="guide-footer">
+    <div class="footer-glow"></div>
+    <p>Llama.cpp UI Desktop v0.1.0 — Construido con Electron + React + TypeScript + Tailwind CSS</p>
+    <p style="margin-top:8px">
+      <a href="https://github.com/DOCK-PI3/LLAMACPP_UIDesktop" target="_blank">Código fuente</a> &nbsp;·&nbsp;
+      <a href="https://github.com/ggerganov/llama.cpp" target="_blank">llama.cpp en GitHub</a> &nbsp;·&nbsp;
+      <a href="https://huggingface.co/models?search=gguf" target="_blank">Modelos GGUF en Hugging Face</a>
+    </p>
+  </div>
+
+</div><!-- .main-content -->
+
+<script>
+// ============================================================
+// BACKGROUND PARTICLES
+// ============================================================
+(function() {
+  const container = document.getElementById('particles');
+  const colors = ['#22c55e', '#06b6d4', '#a855f7', '#3b82f6', '#ec4899'];
+  for (let i = 0; i < 35; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 3 + 1;
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      box-shadow:0 0 ${size*3}px ${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${Math.random()*20+10}s;
+      animation-delay:${Math.random()*15}s;
+    `;
+    container.appendChild(p);
+  }
+})();
+
+// ============================================================
+// PAGE SWITCHING
+// ============================================================
+function switchPage(pageName) {
+  // Update pages
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + pageName);
+  if (target) target.classList.add('active');
+
+  // Update nav items
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.classList.toggle('active', item.dataset.page === pageName);
+  });
+
+  // Update title
+  const titles = {
+    guia: 'Guía Principal',
+    faq: 'Preguntas Frecuentes',
+    troubleshoot: 'Solución de Problemas',
+    params: 'Parámetros del Servidor',
+    examples: 'Ejemplos de Uso',
+    reference: 'Referencia Rápida'
+  };
+  document.getElementById('page-title').textContent = titles[pageName] || pageName;
+
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Close mobile sidebar
+  closeSidebar();
+}
+
+// ============================================================
+// PARAM TAB SWITCHING (within params page)
+// ============================================================
+function switchParamTab(tabName, evt) {
+  document.querySelectorAll('.param-section').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('params-' + tabName);
+  if (target) target.classList.add('active');
+
+  document.querySelectorAll('#page-params .tab-btn').forEach(btn => {
+    btn.classList.remove('active');
+  });
+  if (evt && evt.target) evt.target.classList.add('active');
+}
+
+// ============================================================
+// SIDEBAR MOBILE TOGGLE
+// ============================================================
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('show');
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ============================================================
+// SCROLL TO TOP
+// ============================================================
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.querySelector('.main-content').scrollTop = 0;
+}
+
+// ============================================================
+// KEYBOARD SHORTCUTS
+// ============================================================
+document.addEventListener('keydown', function(e) {
+  if (e.ctrlKey || e.metaKey) {
+    const shortcuts = {
+      '1': 'guia',
+      '2': 'faq',
+      '3': 'troubleshoot',
+      '4': 'params',
+      '5': 'examples',
+      '6': 'reference'
+    };
+    if (shortcuts[e.key]) {
+      e.preventDefault();
+      switchPage(shortcuts[e.key]);
+    }
+  }
+  // Escape closes sidebar
+  if (e.key === 'Escape') closeSidebar();
+});
+</script>
+
+</body>
+</html>
